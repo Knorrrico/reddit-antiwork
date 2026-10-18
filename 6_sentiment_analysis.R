@@ -7,13 +7,12 @@ library(ggplot2)
 library(wordcloud)
 library(RColorBrewer)
 library(reshape2)
-library(vader)
 
 comments <- read.csv2("Data/comments.csv", sep = ";", colClasses=c(NA))
 
 #Sentiment analysis of overall terms in comments
 #Tokenize comments
-sentiment_terms <- unnest_tokens(comments, output = "word", input = 2)
+sentiment_terms <- unnest_tokens(comments, output = "word", input = body)
 
 #Sentiment Score of terms
 sentiment_score <- sentiment_terms %>%
@@ -25,8 +24,10 @@ sentiment_score <- sentiment_terms %>%
   
 write.csv2(sentiment_score,"Data/sentiment_score.csv", row.names = FALSE)
 
-#plot most frequent words n=100
-ggplot(sentiment_score, aes(sentiment, word)) +
+#plot the 100 words with the strongest sentiment
+sentiment_score %>%
+  slice_max(abs(sentiment), n = 100) %>%
+  ggplot(aes(sentiment, reorder(word, sentiment))) +
   geom_col(show.legend = FALSE) +
   theme(text = element_text(size=10),
         axis.text.x = element_text(angle=90, hjust=1))
@@ -61,7 +62,7 @@ sentiment_terms %>%
 term_over_time <- sentiment_terms %>%
   filter(word == "depression") %>%
   count(word, created_utc)
-term_over_time$created_utc = as.numeric(time(term_over_time$created_utc))
+term_over_time$created_utc = as.Date(term_over_time$created_utc)
 ggplot(term_over_time, aes(created_utc, n)) +
   geom_area(colour = "black", fill = "blue", alpha = .2)
 
@@ -74,7 +75,7 @@ comments <- comments %>%
   filter(link_id %in% comments_word_ratio$link_id) 
 
 #Tokenize by unnest
-comments_tf <- unnest_tokens(comments, output = "word", input = 2)
+comments_tf <- unnest_tokens(comments, output = "word", input = body)
 
 comment_sentiment <- comments_tf %>% 
   inner_join(get_sentiments("bing"))
@@ -92,11 +93,9 @@ comment_sentiment <- comment_sentiment %>%
 #Sentiment difference
 comment_sentiment$ratio <- comment_sentiment$n.x/comment_sentiment$n.y
 
-comment_sentiment$sentiment[comment_sentiment$sentiment == "positive"] <- "TRUE"
-comment_sentiment$sentiment[comment_sentiment$sentiment == "negative"] <- "FALSE"
-
+#Positive words count +1, negative words -1
 comment_sentiment <- comment_sentiment %>%
-  mutate(n.x = ifelse(sentiment, n.x, -n.x))
+  mutate(n.x = ifelse(sentiment == "positive", n.x, -n.x))
 
 comment_sentiment_ratio <- aggregate(comment_sentiment$n.x, by = list(comment_sentiment$link_id), FUN = sum) %>%
   arrange(desc(x))

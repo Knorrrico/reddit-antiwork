@@ -34,8 +34,8 @@ comments_ref_year <- comments_ref
 comments_ref_year$created_utc = format(as.Date(comments_ref_year$created_utc, format = "%Y-%m-%d"),"%Y")
 
 #Create corpus and ref_corpus
-comments_year <- select(comments_year, 2, 3, 4, 8 )
-comments_ref_year <- select(comments_ref_year, 2, 3, 4, 8 )
+comments_year <- select(comments_year, body, created_utc, id, subreddit)
+comments_ref_year <- select(comments_ref_year, body, created_utc, id, subreddit)
 comments_and_ref <- rbind(comments_year, comments_ref_year)
 corpus_comments_and_ref <- corpus(comments_and_ref, text_field = "body", 
                                   meta = list(subreddit = "subreddit"))
@@ -64,10 +64,11 @@ tokens_comments_year = tokens_remove(tokens_comments_year, custom_stop_words)
 tokens_comments_year = tokens_wordstem(tokens_comments_year, language = quanteda_options("language_stemmer"))
 dfm_comments_year <- dfm(tokens_comments_year)
 
-keywords_20xx <- textstat_keyness(dfm_comments_year, target = "20xx", measure = c("lr"))
+keyword_year <- "2021" #choose 2019, 2020 or 2021
+keywords_year <- textstat_keyness(dfm_comments_year, target = keyword_year, measure = c("lr"))
 
 #AFINN sentiment mean
-comments_unnest <- unnest_tokens(comments, output = "word", input = 2)
+comments_unnest <- unnest_tokens(comments, output = "word", input = body)
 
 sentiment_mean <- comments_unnest %>%
   inner_join(get_sentiments("afinn")) %>%
@@ -83,5 +84,5 @@ dfm_ngrams <- dfm(ngrams)
 freq_ngrams <- textstat_frequency(dfm_ngrams)
 
 #Keywords in context
-kwic_wildcard <- kwic(tokens_comments, pattern = "ubi", valuetyp = "glob", window = 50)
-kwic_phrase <- kwic(tokens_comments, pattern = phrase("video game*"), valuetyp = "glob", window = 80)
+kwic_wildcard <- kwic(tokens_comments, pattern = "ubi", valuetype = "glob", window = 50)
+kwic_phrase <- kwic(tokens_comments, pattern = phrase("video game*"), valuetype = "glob", window = 80)

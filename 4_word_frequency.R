@@ -3,6 +3,8 @@ library(quanteda.textstats)
 library(quanteda.textplots)
 library(dplyr)
 library(tidytext)
+library(wordcloud)
+library(RColorBrewer)
 
 submissions <- read.csv2("Data/submissions.csv", sep = ";", colClasses=c(NA))
 comments <- read.csv2("Data/comments.csv", sep = ";", colClasses=c(NA))
@@ -50,13 +52,13 @@ tokens_in_post = tibble::rownames_to_column(tokens_in_post, "link_id")
 #Keep submissions which make 50% overall by comments/tokens
 dist_comments_popular <- read.csv2("Data/dist_comments_popular.csv", sep = ";", colClasses=c(NA))
 
-table(tokens_in_post$cumulative_percentage<=.5)
 tokens_in_post_top <- tokens_in_post %>%
-  slice_head(n = 1836)
+  filter(cumulative_percentage <= .5)
 comments_word_ratio <- tokens_in_post_top %>% 
   inner_join(dist_comments_popular, by = "link_id")
 comments_word_ratio$ratio <- comments_word_ratio$tokens_in_post/comments_word_ratio$count
-comments_word_ratio$ratio_percentage <- (comments_word_ratio$cumulative_percentage.x-comments_word_ratio$cumulative_percentage.y)*100
+#Token shares are on a 0-1 scale, comment shares on a 0-100 scale
+comments_word_ratio$ratio_percentage <- comments_word_ratio$cumulative_percentage.x*100 - comments_word_ratio$cumulative_percentage.y
 
 write.csv2(comments_word_ratio,"Data/comments_word_ratio.csv", row.names = FALSE)
 
@@ -72,10 +74,8 @@ tokens_comments = tokens_wordstem(tokens_comments, language = quanteda_options("
 
 #Create a document feature matrix
 dfm_submissions_title <- dfm(tokens_submissions_title)
-dfm_submissions_title = dfm_submissions_title
 
 dfm_submissions_selftext <- dfm(tokens_submissions_selftext)
-dfm_submissions_selftext = dfm_submissions_selftext 
 
 dfm_comments <- dfm(tokens_comments)
 dfm_comments = dfm_comments %>%

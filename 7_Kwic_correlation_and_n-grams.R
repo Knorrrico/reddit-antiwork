@@ -26,10 +26,10 @@ tokens_comments = tokens_remove(tokens_comments, custom_stop_words)
 
 #Keywords-in-context, correlation and n-grams
 #Keywords in context
-kwic_wildcard <- kwic(tokens_comments, pattern = "ubi", valuetyp = "glob", window = 50)
-kwic_regex <- kwic(tokens_comments, pattern = "labor", valuetyp = "regex", window = 10)
-kwic_fixed <- kwic(tokens_comments, pattern = "poverty", valuetyp = "fixed", window = 60)
-kwic_phrase <- kwic(tokens_comments, pattern = phrase("video game*"), valuetyp = "glob", window = 80)
+kwic_wildcard <- kwic(tokens_comments, pattern = "ubi", valuetype = "glob", window = 50)
+kwic_regex <- kwic(tokens_comments, pattern = "labor", valuetype = "regex", window = 10)
+kwic_fixed <- kwic(tokens_comments, pattern = "poverty", valuetype = "fixed", window = 60)
+kwic_phrase <- kwic(tokens_comments, pattern = phrase("video game*"), valuetype = "glob", window = 80)
 
 #Co-occurence of words in documents
 tokens_comments = tokens_comments %>%
@@ -42,7 +42,6 @@ topfeatures(fcm_comments)
 feat <- names(topfeatures(fcm_comments, 50))
 fcm_comments_select <- fcm_select(fcm_comments, pattern = feat , selection = "keep")
 
-fcm_comments_select <- as.data.frame(fcm_comments_select)
 dim(fcm_comments_select)
 size <- log(colSums(dfm_select(fcm_comments, feat, selection = "keep")))
 set.seed(144)
@@ -78,7 +77,7 @@ comments_top <- comments %>%
 
 tidy_bigrams <-  comments_top %>%
   group_by(id) %>%
-  unnest_tokens(token = "ngrams", n = 2, output = "bigram", input = 2)
+  unnest_tokens(token = "ngrams", n = 2, output = "bigram", input = body)
 
 tidy_bigrams %>%
   count(bigram, sort = TRUE)
@@ -89,7 +88,8 @@ tidy_bigrams <- tidy_bigrams %>%
 write.csv2(tidy_bigrams,"Data/tidy_bigrams.csv", row.names = FALSE)
 
 data("stop_words")
-stop_words <- stop_words[-c(1136), ] #remove work from dict
+stop_words <- stop_words %>%
+  filter(word != "work") #keep "work" as a term of interest
 custom_stop_words <- c("#x200b","amp","gt","r","&gt;")
 custom_stop_words <- as.data.frame(custom_stop_words)
 
@@ -126,8 +126,4 @@ ggraph(tidy_bigrams_graph, layout = "fr") +
   theme_void()
 
 #Collocation
-collocation_comments <- tokens_select(tokens_comments, 
-                                valuetype = "regex", 
-                                case_insensitive = FALSE, 
-                                padding = TRUE) %>% 
-  textstat_collocations(min_count = 100)
+collocation_comments <- textstat_collocations(tokens_comments, min_count = 100)

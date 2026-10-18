@@ -17,25 +17,28 @@ submissions_2021 <- read.csv2("Data/submissions/2021/submissions_2021_merged.csv
 
 #Reduce to relevant columns. 
 #author, body, utc, id, link_id, parent_id, permalink, subreddit
-comments_2019 = select(comments_2019, 1, 11, 12, 14, 15, 17, 18, 23)
-comments_2020 = select(comments_2020, 3, 15, 18, 20, 22, 25, 26, 31)
-comments_2021 = select(comments_2021, 3, 15, 18, 20, 22, 25, 26, 31)
+#Select by name: column positions differ between the yearly exports
+comment_cols <- c("author", "body", "created_utc", "id", "link_id", "parent_id", "permalink", "subreddit")
+comments_2019 = select(comments_2019, all_of(comment_cols))
+comments_2020 = select(comments_2020, all_of(comment_cols))
+comments_2021 = select(comments_2021, all_of(comment_cols))
 
 #author, utc, id, is_self, permalink, selftext, subreddit, title
-submissions_2019 = select(submissions_2019, 3, 12, 16, 22, 34, 38, 43, 48)
-submissions_2020 = select(submissions_2020, 3, 14, 20, 26, 39, 44, 48, 53)
-submissions_2021 = select(submissions_2021, 3, 14, 18, 25, 39, 47, 51, 59)
+submission_cols <- c("author", "created_utc", "id", "is_self", "permalink", "selftext", "subreddit", "title")
+submissions_2019 = select(submissions_2019, all_of(submission_cols))
+submissions_2020 = select(submissions_2020, all_of(submission_cols))
+submissions_2021 = select(submissions_2021, all_of(submission_cols))
 
 #Merge annual submissions and comments into single data frames
 submissions <- rbind(submissions_2019,submissions_2020,submissions_2021)
 comments <- rbind(comments_2019,comments_2020,comments_2021)
 
-#Filter deleted or removed comments as well as automoderation. Reduce URL to whitespace. Convert string to lowercase.
+#Filter deleted or removed comments as well as automoderation. Remove URLs. Convert string to lowercase.
 comments <- comments %>%
   filter(author != "[deleted]") %>%
   filter(author != "[removed]") %>%
   filter(author != "AutoModerator") %>%
-  mutate(body= str_replace_all(body, " ?(f|ht)(tp)(s?)(://)(.*)[.|/](.*)", "")) %>%
+  mutate(body= str_replace_all(body, "(f|ht)tps?://\\S+", "")) %>%
   mutate(body= tolower(body))
 
 #Filter automoderation. Convert string to lowercase.

@@ -9,24 +9,24 @@ comments_ref <- read.csv2("Data/reference/comments/comments_reference_merged.csv
 submissions_ref <- read.csv2("Data/reference/submissions/submissions_reference_merged.csv", 
                                      sep = ",", colClasses=c(NA))
 
-#Filter deleted or removed comments as well as automoderation. Reduce URL to whitespace. Convert string to lowercase.
+#Filter deleted or removed comments as well as automoderation. Remove URLs. Convert string to lowercase.
 comments_ref <- comments_ref %>%
   filter(author != "[deleted]") %>%
   filter(author != "[removed]") %>%
   filter(author != "AutoModerator") %>%
-  mutate(body= str_replace_all(body, " ?(f|ht)(tp)(s?)(://)(.*)[.|/](.*)", "")) %>%
-  mutate(tolower(body))
+  mutate(body= str_replace_all(body, "(f|ht)tps?://\\S+", "")) %>%
+  mutate(body = tolower(body))
 
 submissions_ref <- submissions_ref %>%
   filter(author != "AutoModerator") %>%
   filter(author != "[deleted]") %>%
-  mutate(tolower(title))
+  mutate(title = tolower(title))
 
 #Reduce to relevant columns. 
 #author, body, utc, id, link_id, parent_id, permalink, subreddit
-comments_ref = select(comments_ref, 3, 15, 18, 20, 22, 25, 26, 31)
+comments_ref = select(comments_ref, author, body, created_utc, id, link_id, parent_id, permalink, subreddit)
 #author, utc, id, is_self, permalink, selftext, subreddit, title
-submissions_ref = select(submissions_ref, 3, 14, 18, 24, 37, 42, 46, 51)
+submissions_ref = select(submissions_ref, author, created_utc, id, is_self, permalink, selftext, subreddit, title)
 
 #Convert Epoch Time to Date
 submissions_ref$created_utc <- as.numeric(as.character(submissions_ref$created_utc))

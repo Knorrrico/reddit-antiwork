@@ -14,7 +14,7 @@ comments_monthly$created_utc = format(as.Date(comments_monthly$created_utc, form
 dist_comments_monthly <- comments_monthly %>%
   group_by(created_utc) %>%
   summarize(count = n()) %>%
-  mutate(percentage=paste0(count/sum(count)*100,2)) %>%
+  mutate(percentage = count/sum(count)*100) %>%
   arrange(desc(created_utc))
 
 submissions_monthly <- submissions
@@ -22,7 +22,7 @@ submissions_monthly$created_utc = format(as.Date(submissions_monthly$created_utc
 dist_submissions_monthly <- submissions_monthly %>%
   group_by(created_utc) %>%
   summarize(count = n()) %>%
-  mutate(percentage=paste0(count/sum(count)*100,2)) %>%
+  mutate(percentage = count/sum(count)*100) %>%
   arrange(desc(created_utc)) 
 
 #write.csv2(dist_comments_monthly,"Data/dist_comments_monthly.csv", row.names = FALSE)
@@ -32,18 +32,16 @@ dist_submissions_monthly <- submissions_monthly %>%
 submissions_user <- submissions %>%
   group_by(author) %>%
   summarize(count = n()) %>%
-  mutate(percentage=paste0(count/sum(count)*100,2)) %>%
+  mutate(percentage = count/sum(count)*100) %>%
   arrange(desc(count)) 
-submissions_user$percentage <- as.numeric(as.character(submissions_user$percentage))
 submissions_user$cumulative_percentage <- cumsum(submissions_user$percentage)
 plot(submissions_user$cumulative_percentage, type = "l", xlab = 'submissions by user', ylab = 'percentage')
 
 comments_user <- comments %>%
   group_by(author) %>%
   summarize(count = n()) %>%
-  mutate(percentage=paste0(count/sum(count)*100,2)) %>%
+  mutate(percentage = count/sum(count)*100) %>%
   arrange(desc(count))
-comments_user$percentage <- as.numeric(as.character(comments_user$percentage))
 comments_user$cumulative_percentage <- cumsum(comments_user$percentage)
 plot(comments_user$cumulative_percentage, type = "l", xlab = 'comments by user', ylab = 'percentage')
 
@@ -61,7 +59,7 @@ dist_user_comments$count <- as.numeric(as.character(dist_user_comments$count))
 dist_comments <- comments %>%
   group_by(link_id) %>%
   summarize(count = n()) %>%
-  mutate(percentage=paste0(count/sum(count)*100,2)) %>%
+  mutate(percentage = count/sum(count)*100) %>%
   arrange(desc(count)) 
 
 dist_comments_freq<- as.data.frame(table(dist_comments$count))
@@ -106,22 +104,26 @@ dist_comments$cumulative_count<- cumsum(dist_comments$count)
 with(dist_comments, median(rep.int(count, count)))
 with(dist_comments, quantile(rep.int(count, count)))
 
+#Users who together write the top n% of all comments/submissions
+top_share <- 10 #percentage
+
 #Number of top n% commentors
-table(comments_user$cumulative_percentage<=10) #Enter percentage
 active_commentators <- comments_user %>%
-  slice_head(n = 129)
+  filter(cumulative_percentage <= top_share)
+nrow(active_commentators)
 sum(active_commentators$count)
 
 #Number of top n% posters
-table(submissions_user$cumulative_percentage<=10) #Enter percentage
 active_posters <- submissions_user %>%
-  slice_head(n = 40)
+  filter(cumulative_percentage <= top_share)
+nrow(active_posters)
 sum(active_posters$count)
 
 #Number of submissions that contain n% of comments 
-table(dist_comments$cumulative_percentage<=50) #Enter percentage
+popular_share <- 50 #percentage
 dist_comments_popular <- dist_comments %>%
-  slice_head(n = 1994)
+  filter(cumulative_percentage <= popular_share)
+nrow(dist_comments_popular)
 sum(dist_comments_popular$count)
 #write.csv2(dist_comments_popular,"Data/dist_comments_popular.csv", row.names = FALSE)
 
@@ -133,9 +135,9 @@ table(comments_pop_year$created_utc)
 
 #Proportion of submissions/comments by upper n% (n = 1%)
 submissions_top_n <- submissions_user %>%
-  slice_head(n = 16733*0.01)
+  slice_head(n = round(nrow(submissions_user) * 0.01))
 comments_top_n <- comments_user %>%
-  slice_head(n = 117910*0.01)
+  slice_head(n = round(nrow(comments_user) * 0.01))
 
 #Active users found in popular submissions
 submissions_popular <- submissions %>%
@@ -148,17 +150,19 @@ table(active_posters_pop$author)
 freq_active_posters_pop <- active_posters_pop %>%
   group_by(author) %>%
   summarize(count = n()) %>%
-  mutate(percentage=paste0(count/sum(count)*100,2)) %>%
+  mutate(percentage = count/sum(count)*100) %>%
   arrange(desc(count))
 
-active_commentators_pop <- submissions_popular %>%
-  filter(author %in% active_commentators$author)
+#Active commentators are searched in the comments of popular submissions
+active_commentators_pop <- comments %>%
+  filter(link_id %in% dist_comments_popular$link_id,
+         author %in% active_commentators$author)
 table(active_commentators_pop$author)
 
 freq_active_commentators_pop <- active_commentators_pop %>%
   group_by(author) %>%
   summarize(count = n()) %>%
-  mutate(percentage=paste0(count/sum(count)*100,2)) %>%
+  mutate(percentage = count/sum(count)*100) %>%
   arrange(desc(count))
 
 #list of active users

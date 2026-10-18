@@ -12,7 +12,7 @@ comments <- comments %>%
   filter(link_id %in% comments_word_ratio$link_id) 
 
 #Tokenize by unnest
-comments_tf <- unnest_tokens(comments, output = "token", input = 2)
+comments_tf <- unnest_tokens(comments, output = "token", input = body)
 
 #Grouped by submissions
 comments_tf_idf <- comments_tf %>%
@@ -34,5 +34,3 @@ comments_tf_idf %>%
 comments_tf %>%
   filter(link_id == "t3_du3obr")
 
-#Export csv
-write.csv2(comments_tf_idf, "Data/topic_.csv", row.names = FALSE)

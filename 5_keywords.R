@@ -24,8 +24,8 @@ comments_ref_year <- comments_ref
 comments_ref_year$created_utc = format(as.Date(comments_ref_year$created_utc, format = "%Y-%m-%d"),"%Y")
 
 #Create corpus and ref_corpus
-comments_year <- select(comments_year, 2, 3, 4, 8 )
-comments_ref_year <- select(comments_ref_year, 2, 3, 4, 8 )
+comments_year <- select(comments_year, body, created_utc, id, subreddit)
+comments_ref_year <- select(comments_ref_year, body, created_utc, id, subreddit)
 comments_and_ref <- rbind(comments_year, comments_ref_year)
 corpus_comments_and_ref <- corpus(comments_and_ref, text_field = "body", 
                                   meta = list(subreddit = "subreddit"))
@@ -47,7 +47,8 @@ textstat_summary(dfm_comments_and_ref)
 #write.csv2(key_comments_and_ref,"Data/keywords.csv", row.names = FALSE)
 
 #Exclude terms work, job for visualization
-key_comments_and_ref = key_comments_and_ref[-1:-2,]
+key_comments_and_ref = key_comments_and_ref %>%
+  filter(!feature %in% c("work", "job"))
 
 wordcloud(words = key_comments_and_ref$feature, freq = key_comments_and_ref$G2, scale=c(4,.5), min.freq = 100, max.words = 200, 
           random.order = FALSE, rot.per = 0.35, colors = brewer.pal(8, "Dark2"))
@@ -68,7 +69,7 @@ key_comments_2019 <- textstat_keyness(dfm_comments_year, target = "2019", measur
 key_comments_2020 <- textstat_keyness(dfm_comments_year, target = "2020", measure = c("lr"))
 key_comments_2021 <- textstat_keyness(dfm_comments_year, target = "2021", measure = c("lr"))
 
-#plot top 5
+#plot top 20
 key_comments_2019 <- key_comments_2019 %>%
   top_n(20, G2) %>%
   mutate(feature = reorder(feature, G2))
